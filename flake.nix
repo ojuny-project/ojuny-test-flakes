@@ -42,9 +42,23 @@
           '';
 
           default = self.checks.${system}.examples;
+
+          hydra-jobs =
+            assert nixpkgs.lib.assertMsg (
+              builtins.attrNames self.hydraJobs == [ "x86_64-linux" ]
+            ) "hydraJobs must expose only x86_64-linux";
+            assert nixpkgs.lib.assertMsg (
+              self.hydraJobs.x86_64-linux ? full
+            ) "hydraJobs.x86_64-linux must include a full build";
+            pkgs.runCommand "check-hydra-jobs" { } "touch $out";
         }
       );
 
-      hydraJobs = forAllSystems (system: self.checks.${system});
+      hydraJobs = {
+        x86_64-linux = {
+          full = self.checks.x86_64-linux.default;
+          checks = self.checks.x86_64-linux;
+        };
+      };
     };
 }
